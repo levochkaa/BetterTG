@@ -2,5 +2,12 @@ services:
     api:
         ports:
             - '127.0.0.1:8080:3000'
+        # A flood on one service must not push its neighbours into the OOM killer.
+        mem_limit: 256m
     worker:
         user: '${BETTERTG_WORKER_UID:-1000}:${BETTERTG_WORKER_GID:-1000}'
+        mem_limit: 128m
+    postgres:
+        mem_limit: 256m
+    redis:
+        mem_limit: 128m
