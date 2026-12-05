@@ -52,7 +52,8 @@ struct LoginStageContent {
                 text: L10n.telegram("Login.PhoneAndCountryHelp"),
             )
             content.placeholder = L10n.telegram("Login.PhonePlaceholder")
-            content.keyboardType = .numberPad
+            // The phone pad's "+" lets a number carry its own country code, as the test server's +99966 has to.
+            content.keyboardType = .phonePad
             content.contentType = .telephoneNumber
             content.option = Option(title: L10n.telegram("AuthSessions.AddDeviceIntro.Title"), action: .requestQRCode)
             return content

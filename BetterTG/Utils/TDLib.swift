@@ -367,7 +367,11 @@ final class TDLib: @unchecked Sendable {
     /// back from QR code confirmation to phone entry (`setAuthenticationPhoneNumber` is rejected there), so the
     /// attempt's unauthorized client is closed and its directory removed, as switching away from it does. The new slot
     /// keeps the server unless `usesTestServer` picks one: a client's server is fixed by its parameters.
-    @MainActor func restartActiveSignIn(accountID: UUID, usesTestServer: Bool? = nil) throws {
+    /// Returns the new slot's account ID.
+    @discardableResult @MainActor func restartActiveSignIn(
+        accountID: UUID,
+        usesTestServer: Bool? = nil,
+    ) throws -> UUID {
         guard let discarded = activeAccount, discarded.id == accountID, discarded.userID == nil,
               !isActiveAccountReady, activeAccountAwaitsSignIn else { throw TelegramAccountError.unavailable }
         let previous = activeClientSnapshot()
@@ -389,6 +393,7 @@ final class TDLib: @unchecked Sendable {
         activeAccountID = replacement.id
         activate(account: replacement, notify: true)
         retire(previous, accountID: discarded.id, endingSession: false, removeDirectory: true)
+        return replacement.id
     }
 
     #if DEBUG

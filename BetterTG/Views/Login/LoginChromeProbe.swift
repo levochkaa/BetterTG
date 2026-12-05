@@ -36,7 +36,7 @@ import UIKit
                 hasOtherAccounts: { [weak self] in self?.hasOtherAccounts == true },
                 serverSwitch: .init(
                     usesTestServer: { ProcessInfo.processInfo.arguments.contains("-login-probe-test-server") },
-                    select: { _ in },
+                    select: { _ in UUID() },
                 ),
             )
             addChild(login)

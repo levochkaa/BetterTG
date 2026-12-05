@@ -10,8 +10,8 @@ import UIKit
 /// The sign-in's Telegram server: production, or the test server debug builds can switch to.
 struct LoginServerSwitch {
     let usesTestServer: () -> Bool
-    /// Starts the sign-in again on the chosen server.
-    let select: (_ usesTestServer: Bool) throws -> Void
+    /// Starts the sign-in again on the chosen server and returns the new sign-in's account ID.
+    let select: (_ usesTestServer: Bool) throws -> UUID
 }
 
 // MARK: - LoginViewController
@@ -20,6 +20,10 @@ final class LoginViewController: UIViewController {
     // MARK: Private
 
     private static let qrCodeContext = CIContext()
+
+    /// The national part of a +99966 number typed on the production server, and the test server sign-in that was
+    /// started for it; the login screen of that sign-in submits it once phone entry is ready.
+    private static var pendingTestServerNumber: (accountID: UUID, number: String)?
 
     private let authorization: LoginAuthorizationSession
     private let authorizationUpdates: AnyPublisher<TDLibAuthorizationState.Snapshot?, Never>
@@ -69,6 +73,9 @@ final class LoginViewController: UIViewController {
     private let serverLabel = UILabel()
     /// AuthorizationSequencePhoneEntryControllerNode's debugTapCounter: the last tap's time and the run of taps.
     private var debugTapCounter = (time: 0.0, count: 0)
+    /// Set once a country is picked or the test server fixes the code, so a late detection doesn't replace it.
+    private var countryIsChosen = false
+    private var countryDetection: Task<Void, Never>?
 
     // MARK: Internal
 
@@ -85,7 +92,7 @@ final class LoginViewController: UIViewController {
             hasOtherAccounts: { TDLib.shared.accounts.contains { $0.id != accountID } },
             otherAccountUserIDs: { TDLib.shared.accounts.filter { $0.id != accountID }.compactMap(\.userID) },
             restartSignIn: accountID
-                .map { accountID in { try TDLib.shared.restartActiveSignIn(accountID: accountID) } },
+                .map { accountID in { _ = try TDLib.shared.restartActiveSignIn(accountID: accountID) } },
             serverSwitch: accountID.map { accountID in
                 LoginServerSwitch(
                     usesTestServer: { TDLib.shared.accounts.first { $0.id == accountID }?.usesTestServer == true },
@@ -114,11 +121,15 @@ final class LoginViewController: UIViewController {
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    deinit { stageTimer?.invalidate() }
+    deinit {
+        stageTimer?.invalidate()
+        countryDetection?.cancel()
+    }
 
     override func willMove(toParent parent: UIViewController?) {
         if parent == nil {
             authorization.revoke()
+            countryDetection?.cancel()
             stageTimer?.invalidate()
             stageTimer = nil
         }
@@ -135,6 +146,7 @@ final class LoginViewController: UIViewController {
                 phoneNumberPrefix: "99966",
                 name: L10n.betterTG("Accounts.TestServer"),
             )
+            countryIsChosen = true
         }
         configureViews()
         configureConstraints()
@@ -241,6 +253,16 @@ final class LoginViewController: UIViewController {
         formScrollView.setContentOffset(CGPoint(x: 0, y: min(maximum, max(0, offset))), animated: false)
     }
 
+    /// A number typed with its own "+" carries its country code, so the selected country's prefix steps aside.
+    @objc private func inputChanged() {
+        updatePrefixVisibility()
+    }
+
+    private func updatePrefixVisibility() {
+        prefixLabel.isHidden = authorization.stage != .phoneNumber
+            || (inputField.text ?? "").trimmingCharacters(in: .whitespaces).hasPrefix("+")
+    }
+
     @objc private func fieldBeganEditing() {
         needsFieldReveal = true
         view.setNeedsLayout()
@@ -331,6 +353,7 @@ final class LoginViewController: UIViewController {
 
         Self.styleField(inputField)
         inputField.addTarget(self, action: #selector(fieldBeganEditing), for: .editingDidBegin)
+        inputField.addTarget(self, action: #selector(inputChanged), for: .editingChanged)
         Self.styleRow(inputRow)
         inputRow.addArrangedSubview(prefixLabel)
         inputRow.addArrangedSubview(inputField)
@@ -482,7 +505,7 @@ final class LoginViewController: UIViewController {
 
         countryButton.isHidden = stage != .phoneNumber
         countryButton.configuration?.title = selectedCountry.name
-        prefixLabel.isHidden = stage != .phoneNumber
+        updatePrefixVisibility()
         prefixLabel.text = "+\(selectedCountry.phoneNumberPrefix)"
         inputRow.isHidden = !content.acceptsInput
         Self.apply(content, to: inputField, placeholder: content.placeholder, contentType: content.contentType)
@@ -523,6 +546,33 @@ final class LoginViewController: UIViewController {
             secondaryField.resignFirstResponder()
         }
         updateStageTimer()
+        if current, stage == .phoneNumber {
+            detectCountry()
+            if enabled, let pending = Self.pendingTestServerNumber, pending.accountID == authorization.accountID {
+                Self.pendingTestServerNumber = nil
+                let number = pending.number
+                // Out of render: submitting reports busy through onChange, which renders again.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, authorization.stage == .phoneNumber else { return }
+                    inputField.text = number
+                    submitInput()
+                }
+            }
+        }
+    }
+
+    /// Starts phone entry from the country Telegram places the connection in, as Telegram's phone entry starts from
+    /// its default country, unless a country was already chosen or the number typed.
+    private func detectCountry() {
+        guard countryDetection == nil, !countryIsChosen, let token = authorization.capture(),
+              let client = TDLib.shared.authorizationClient(for: token.source) else { return }
+        countryDetection = Task { [weak self] in
+            guard let country = await SelectCountryViewController.detectedCountry(client: client),
+                  !Task.isCancelled, let self, authorization.permits(token), !countryIsChosen,
+                  (inputField.text ?? "").isEmpty else { return }
+            selectedCountry = country
+            render()
+        }
     }
 
     private func updateQRCode(link: String?) {
@@ -587,6 +637,7 @@ final class LoginViewController: UIViewController {
         ) { [weak self] country in
             guard let self, authorization.permits(token) else { return }
             selectedCountry = country
+            countryIsChosen = true
             render()
         }
         present(TelegramNavigationController(rootViewController: countries), animated: true)
@@ -607,11 +658,31 @@ final class LoginViewController: UIViewController {
     }
 
     private func submitInput() {
+        if authorization.stage == .phoneNumber, startsTestServerSignIn(for: inputField.text ?? "") { return }
         authorization.submit(
             inputField.text ?? "",
             secondary: secondaryField.text ?? "",
             prefix: selectedCountry.phoneNumberPrefix,
         )
+    }
+
+    /// Test server numbers are +99966 XYYYY, X being the data center, and no country has that code: such a number typed
+    /// on the production server starts the sign-in again on the test server, as the debug taps' Test Server does, and
+    /// the new login screen sends it there.
+    private func startsTestServerSignIn(for input: String) -> Bool {
+        guard let serverSwitch, !serverSwitch.usesTestServer(), authorization.capture() != nil else { return false }
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digits = (trimmed.hasPrefix("+") ? trimmed : selectedCountry.phoneNumberPrefix + trimmed).filter(\.isNumber)
+        guard digits.hasPrefix("99966") else { return false }
+        do {
+            let accountID = try serverSwitch.select(true)
+            Self.pendingTestServerNumber = (accountID, String(digits.dropFirst(5)))
+            logger.info("Login: restarted sign-in on the test server for a +99966 number")
+        } catch {
+            logger.error("Login: test server switch failed: \(error.localizedDescription, privacy: .public)")
+            showError(error.localizedDescription)
+        }
+        return true
     }
 
     @objc private func optionPressed() {
@@ -806,10 +877,19 @@ final class LoginViewController: UIViewController {
             (L10n.betterTG("Accounts.TestServer"), true),
         ] {
             let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
-                guard let self, authorization.permits(token) else { return }
+                guard let self else { return }
+                guard authorization.permits(token) else {
+                    logger.error("Login: server switch skipped, the sign-in step changed while the menu was open")
+                    return
+                }
                 do {
-                    try serverSwitch.select(testServer)
+                    _ = try serverSwitch.select(testServer)
+                    logger
+                        .info(
+                            "Login: restarted sign-in on the \(testServer ? "test" : "production", privacy: .public) server",
+                        )
                 } catch {
+                    logger.error("Login: server switch failed: \(error.localizedDescription, privacy: .public)")
                     showError(error.localizedDescription)
                 }
             }

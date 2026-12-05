@@ -83,6 +83,25 @@ TelegramNavigationSearchProvider {
         dismiss(animated: true)
     }
 
+    /// Telegram's countries with their first calling code, sorted by name.
+    static func countries(client: TDLibClient) async throws -> [PhoneNumberInfo] {
+        try await client.getCountries()
+            .countries
+            .compactMap { country -> PhoneNumberInfo? in
+                guard let callingCode = country.callingCodes.first else { return nil }
+                return PhoneNumberInfo(country: country.countryCode, phoneNumberPrefix: callingCode, name: country.name)
+            }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// The country Telegram places the connection in, which sign-in starts from as Telegram's phone entry starts from
+    /// `defaultCountryCode()`.
+    static func detectedCountry(client: TDLibClient) async -> PhoneNumberInfo? {
+        guard let code = try? await client.getCountryCode().text,
+              let countries = try? await countries(client: client) else { return nil }
+        return countries.first { $0.country == code }
+    }
+
     func updateSearchResults(for searchController: UISearchController) {
         query = searchController.searchBar.text ?? ""
         filterCountries()
@@ -93,29 +112,14 @@ TelegramNavigationSearchProvider {
         dismiss(animated: true)
     }
 
+    /// Lists the countries; the list doesn't change the selection until a row is tapped.
     private func loadCountries() {
         let client = client
         loadTask = Task { [weak self] in
             guard self?.contextIsCurrent() == true,
-                  let result = try? await client.getCountries().countries,
-                  !Task.isCancelled, self?.contextIsCurrent() == true else { return }
-            let detectedCountryCode = try? await client.getCountryCode().text
-            let mapped = result.compactMap { country -> PhoneNumberInfo? in
-                guard let callingCode = country.callingCodes.first else { return nil }
-                return PhoneNumberInfo(
-                    country: country.countryCode,
-                    phoneNumberPrefix: callingCode,
-                    name: country.name,
-                )
-            }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            guard !Task.isCancelled, let self, contextIsCurrent() else { return }
+                  let mapped = try? await Self.countries(client: client),
+                  !Task.isCancelled, let self, contextIsCurrent() else { return }
             countries = mapped
-            if let detectedCountryCode,
-               let detected = mapped.first(where: { $0.country == detectedCountryCode })
-            {
-                onSelection(detected)
-            }
             filterCountries()
         }
     }
