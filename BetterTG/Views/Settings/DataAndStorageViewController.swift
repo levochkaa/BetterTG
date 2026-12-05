@@ -167,6 +167,7 @@ final class DataAndStorageViewController: SettingsListViewController {
             self.reload()
         })
         sheet.addAction(UIAlertAction(title: L10n.telegram("Common.Cancel"), style: .cancel))
+        anchorPopover(of: sheet)
         present(sheet, animated: true)
     }
 

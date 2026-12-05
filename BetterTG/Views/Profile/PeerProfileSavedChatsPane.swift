@@ -223,6 +223,7 @@ extension PeerProfileViewController {
             }
         })
         sheet.addAction(UIAlertAction(title: L10n.telegram("Common.Cancel"), style: .cancel))
+        host.anchorPopover(of: sheet)
         host.present(sheet, animated: true)
     }
 
