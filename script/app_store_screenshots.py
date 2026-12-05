@@ -11,6 +11,10 @@ the locale's App Store text: its subtitle heads the header, and captions holds t
 RAW/<language> also holds the unfolded Duo's duo-chat-light, duo-menu-light, duo-group-dark, duo-attach-dark and
 duo-bettertg-dark at 3x (2853x2007). OUT/<locale> gets 01…07 (6.9" screenshots), duo-01…05 (iPhone Duo), header.png (3840x1646) and search.png (3600x2400). Without locales it
 renders every ASO file.
+
+A 13" iPad in landscape (2752x2064) adds ipad-01…05 when RAW/<language> holds ipad-chat-light (Mia Chen open beside
+the list), ipad-menu-light, ipad-group-dark, ipad-attach-dark and ipad-bettertg-dark at 2x and the ASO file has an
+eighth caption, iPad's own.
 """
 import argparse
 import json
@@ -245,6 +249,29 @@ def duo_screenshots(locale, raw, aso, out):
         canvas.convert("RGB").save(out / f"duo-{i + 1:02d}.png", optimize=True)
 
 
+# iPad's own screenshots: its screen at 2x in landscape and the slide whose caption each takes, iPad's own first.
+IPAD_SCREENS = [("ipad-chat-light", 7), ("ipad-menu-light", 2), ("ipad-group-dark", 3), ("ipad-attach-dark", 4),
+                ("ipad-bettertg-dark", 5)]
+
+
+def ipad_screenshots(locale, raw, aso, out):
+    """2752x2064, a 13" iPad in landscape: the caption on one line over the device."""
+    iw, ih = 2752, 2064
+    bold, regular = fonts(locale)
+    for i, (screen, caption) in enumerate(IPAD_SCREENS):
+        title, subtitle = aso["captions"][caption]
+        canvas = gradient((iw, ih), *PALETTE[caption % len(PALETTE)])
+        d = ImageDraw.Draw(canvas)
+        tf = fit(d, [title], bold, 140, iw - 200)
+        text_lines(canvas, [title], tf, 90, 0)
+        line = " ".join(subtitle.split("\n"))
+        sf_ = fit(d, [line], regular, 64, iw - 200)
+        bottom = text_lines(canvas, [line], sf_, 90 + tf.size + 40, 0) + sf_.size
+        dev = phone(Image.open(raw / f"{screen}.png"), 2000, 27, island=False, bezel=40)
+        place(canvas, dev, (iw - dev.width) // 2, max(bottom + 70, ih - dev.height - 40))
+        canvas.convert("RGB").save(out / f"ipad-{i + 1:02d}.png", optimize=True)
+
+
 def header(locale, raw, aso, out):
     """21:9, 3840x1646: the subtitle over three phones rising from the bottom edge, all in the middle."""
     hw, hh = 3840, 1646
@@ -301,6 +328,8 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         screenshots(locale, raw, aso, out)
         duo_screenshots(locale, raw, aso, out)
+        if len(aso["captions"]) > 7 and all((raw / f"{name}.png").exists() for name, _ in IPAD_SCREENS):
+            ipad_screenshots(locale, raw, aso, out)
         header(locale, raw, aso, out)
         search(locale, raw, aso, out)
         print(out)
