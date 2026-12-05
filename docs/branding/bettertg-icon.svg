@@ -1,30 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
   <title id="title">BetterTG app icon</title>
-  <desc id="desc">A white speech bubble with a B cut out of it, on a violet gradient.</desc>
-  <defs>
-    <linearGradient id="gradient" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d5bff"/>
-      <stop offset="1" stop-color="#b13cf0"/>
-    </linearGradient>
-    <mask id="letter">
-      <rect width="1024" height="1024" fill="#fff"/>
-      <path fill="#000" d="
-        M 404 326 H 518 A 76 76 0 0 1 518 478 H 404 Z
-        M 404 456 H 528 A 89 89 0 0 1 528 634 H 404 Z"/>
-      <path fill="#fff" d="
-        M 464 384 H 516 A 18 18 0 0 1 516 420 H 464 Z
-        M 464 514 H 526 A 31 31 0 0 1 526 576 H 464 Z"/>
-    </mask>
-  </defs>
-  <rect id="background" width="1024" height="1024" fill="url(#gradient)"/>
-  <path id="bubble" fill="#fff" mask="url(#letter)" d="
-    M 512 196
-    C 322 196 168 324 168 486
-    C 168 572 212 650 282 703
-    C 276 753 252 801 210 837
-    C 284 843 360 819 416 773
-    C 446 779 478 782 512 782
-    C 702 782 856 654 856 486
-    C 856 324 702 196 512 196
+  <desc id="desc">A white paper plane on the original blue background, redrawn with symmetric edges and tangent circular corners.</desc>
+  <rect id="background" width="1024" height="1024" fill="#1a9af1"/>
+  <path id="plane" fill="#fff" d="
+    M 193.2150 192.2514
+    A 24 24 0 0 1 225.8104 161.4257
+    L 892.3063 483.1823
+    A 32 32 0 0 1 892.3063 540.8177
+    L 225.8104 862.5743
+    A 24 24 0 0 1 193.2150 831.7486
+    L 304.3225 564.4690
+    A 32 32 0 0 1 331.9657 544.8091
+    L 731.3854 520.9840
+    A 9 9 0 0 0 731.3854 503.0160
+    L 331.9657 479.1909
+    A 32 32 0 0 1 304.3225 459.5310
     Z"/>
 </svg>
