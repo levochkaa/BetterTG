@@ -190,7 +190,7 @@ UINavigationControllerDelegate {
                 .lazy
                 .compactMap { $0 as? TelegramListNavigationBar }
                 .first
-            bar?.applyIPhoneDuoLayout(view.iPhoneDuoLayout)
+            bar?.applyIPhoneDuoLayout(view.iPhoneDuoLayout, windowControlsInset: view.windowControlsLeadingInset)
         }
         // The bars' glass platters morph into the incoming screen's, as UIKit's iOS 26 bar does.
         if animated, attachmentReplacement !== controller, let coordinator = transitionCoordinator,

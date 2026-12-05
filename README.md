@@ -68,6 +68,7 @@ The people and chats in these screenshots are made up. [docs/screenshots](docs/s
 - Profiles and Telegram's settings: privacy, notifications, data and storage, devices, passcode and proxy.
 - Several accounts on one device.
 - iPhone Duo in every posture, with the list and the chat in two columns while it is unfolded.
+- iPad, with the chat list and the chat in two columns in windows wider than 690 pt and taller than 650 pt (full screen in both orientations, as on the unfolded iPhone Duo), and one stack in narrow iPadOS windows with bar buttons starting after the window controls.
 - Rich notifications with avatars, media and quick replies, through the [push relay](#push-notifications).
 
 ## Repository

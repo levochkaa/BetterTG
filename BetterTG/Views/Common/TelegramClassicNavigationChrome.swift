@@ -189,7 +189,11 @@ extension LoginViewController: TelegramEmbeddedNavigationChrome {}
         // visible, but hit testing follows the UIView order and would otherwise reach a header behind it.
         host.bringSubviewToFront(bar)
         bar.topInset = navigation.view.safeAreaInsets.top + sheetTopInset
-        bar.applyIPhoneDuoLayout(navigation.view.iPhoneDuoLayout, host: host)
+        bar.applyIPhoneDuoLayout(
+            navigation.view.iPhoneDuoLayout,
+            windowControlsInset: sheetTopInset > 0 ? 0 : navigation.view.windowControlsLeadingInset,
+            host: host,
+        )
         bar.frame = CGRect(
             origin: host.bounds.origin,
             size: CGSize(width: host.bounds.width, height: bar.topInset + bar.contentHeight),
@@ -242,6 +246,8 @@ final class TelegramSideColumnView: UIView {
     let columnView = TelegramSideColumnView()
     /// iPhone Duo's status island beside the row.
     var trailingButtonsInset: CGFloat = 0
+    /// iPadOS's window controls beside the row.
+    var leadingButtonsInset: CGFloat = 0
 
     /// How much of the title and subtitle shows: a profile's name fades into the bar as it scrolls under it
     /// (PeerInfoHeaderNode's navigation title transition).
@@ -370,10 +376,11 @@ final class TelegramSideColumnView: UIView {
             columnY += platter.columnLength + IPhoneDuoLayout.Metrics.columnSpacing
             return true
         }
-        var left = safeAreaInsets.left + edge
+        let leftEdge = leadingButtonsInset > 0 ? leadingButtonsInset : edge
+        var left = safeAreaInsets.left + leftEdge
         for platter in [leadingPlatter] + leadingSectionPlatters where platter.hasVisibleItems {
             if placeInColumn(platter) { continue }
-            if left > safeAreaInsets.left + edge { left += TelegramGlassPlatter.interSectionSpacing }
+            if left > safeAreaInsets.left + leftEdge { left += TelegramGlassPlatter.interSectionSpacing }
             let width = platter.preferredWidth
             platter.frame = CGRect(x: left, y: rowY, width: width, height: TelegramGlassPlatter.height)
             left += width
@@ -389,7 +396,7 @@ final class TelegramSideColumnView: UIView {
         // The title centres on the band, over the list: beside iPhone Duo's strip that isn't the screen's middle.
         // Beside
         // the island the buttons are so far from even that it centres between them.
-        let titleCenter = trailingButtonsInset > 0
+        let titleCenter = trailingButtonsInset > 0 || leadingButtonsInset > 0
             ? (left + right) / 2
             : (safeAreaInsets.left + bounds.width - safeAreaInsets.right) / 2
         let titleHalfWidth = max(0, min(titleCenter - left, right - titleCenter) - 8)
@@ -409,7 +416,7 @@ final class TelegramSideColumnView: UIView {
         // The search keeps to the band. Under the row it starts below the status island and takes the band's whole
         // width; open, it takes the row, clear of the island.
         let searchInsets = (
-            left: safeAreaInsets.left,
+            left: safeAreaInsets.left + (searchActive ? leadingButtonsInset : 0),
             right: safeAreaInsets.right + (searchActive ? trailingButtonsInset : 0),
         )
         searchView?.frame = CGRect(
@@ -465,9 +472,11 @@ final class TelegramSideColumnView: UIView {
         search?.delegate?.responds(to: #selector(UISearchControllerDelegate.didDismissSearchController(_:))) == true
     }
 
-    /// Moves back and the icon buttons into iPhone Duo's strip over `host`, and the row clear of the status island.
-    func applyIPhoneDuoLayout(_ layout: IPhoneDuoLayout?, host: UIView) {
+    /// Moves back and the icon buttons into iPhone Duo's strip over `host`, and the row clear of the status island and
+    /// of iPadOS's window controls, `windowControlsInset`.
+    func applyIPhoneDuoLayout(_ layout: IPhoneDuoLayout?, windowControlsInset: CGFloat, host: UIView) {
         sideColumn = layout?.sideColumn
+        leadingButtonsInset = windowControlsInset
         trailingButtonsInset = layout?.trailingButtonsInset(rowTop: topInset) ?? 0
         rowTopOffset = layout?.rowTopOffset(safeTop: topInset) ?? 0
         if sideColumn != nil {

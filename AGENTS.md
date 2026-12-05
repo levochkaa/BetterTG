@@ -59,6 +59,12 @@
 - Screens move between the panes as the window folds or rotates. Teardown tied to leaving navigation checks `isLeavingNavigation` or `TelegramNavigationController.isRelocatingScreens`, not `isMovingFromParent` or `parent == nil` alone. A screen must be off its old stack before the new one adopts it, or UIKit leaves it marked disappeared on screen, where it stops following the safe area.
 - `docs/iphone-duo-layout.md` in Telegram-iOS is the reference for the rules and postures.
 
+## iPad
+
+- The app targets iPhone and iPad (`TARGETED_DEVICE_FAMILY: "1,2"`). iPad reuses the Duo's size-driven layout: `TelegramSplitViewController` splits a window wider than 690 pt and taller than 650 pt, which is full screen in both orientations, and joins the stack in a narrower iPadOS window. Check iPad on an iPad simulator with `-readme-demo`.
+- In a window that isn't full screen iPadOS puts its window controls in the top left corner. A bar's first button starts after them (`UIView.windowControlsLeadingInset`, read from `safeArea(cornerAdaptation: .horizontal)`), and the title centres between the buttons, as beside the Duo's island. Only a screen that fills the window's top left gets the inset: the list's pane, a lone stack, not the detail pane or a sheet.
+- An action sheet or share sheet is a popover on iPad and crashes without a source: give it one, or call `anchorPopover(of:)` before presenting.
+
 ## Git Workflow
 
 - Commit all agent-authored changes before handing the task back to the user, unless the user explicitly asks to leave changes uncommitted.

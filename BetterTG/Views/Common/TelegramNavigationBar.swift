@@ -103,6 +103,9 @@ final class TelegramListNavigationBar: UIView {
     private var columnYConstraint: NSLayoutConstraint?
     private var trailingEdgeConstraint: NSLayoutConstraint!
     private var searchTrailingConstraint: NSLayoutConstraint!
+    private var searchLeadingConstraint: NSLayoutConstraint!
+    /// The row's first button, after iPadOS's window controls when they stand in the row.
+    private var leadingEdgeConstraint: NSLayoutConstraint?
     private var appliedDuoLayout: IPhoneDuoLayout?
     /// The room between the buttons, where the title centres beside iPhone Duo's status island.
     private let titleSlotGuide = UILayoutGuide()
@@ -111,6 +114,7 @@ final class TelegramListNavigationBar: UIView {
     private var rowTopConstraints = [NSLayoutConstraint]()
     private var rowTopOffset = CGFloat.zero
     private var islandInset = CGFloat.zero
+    private var windowControlsInset = CGFloat.zero
     /// ChatListController's proxyButton, left of the right buttons while a proxy is saved.
     private let proxyButton = ChatListProxyButton()
     /// ChatListTitleLockView: the open padlock after the title while a passcode is set.
@@ -172,6 +176,11 @@ final class TelegramListNavigationBar: UIView {
     /// The search's slot above the row's top by the field's inset in it, so that the field stands in the row.
     private var buttonSearchTop: CGFloat {
         rowTopOffset - ChatListNavigationSearchView.verticalInset
+    }
+
+    /// Where the row's first button starts: after iPadOS's window controls, as the system's bar's does.
+    private var leadingEdge: CGFloat {
+        windowControlsInset > 0 ? windowControlsInset : TelegramGlassPlatter.edgeInset
     }
 
     init(
@@ -283,6 +292,7 @@ final class TelegramListNavigationBar: UIView {
         wantsButtonSearchOpen = true
         searchView.setPresented(true)
         searchTrailingConstraint.constant = -islandInset
+        searchLeadingConstraint.constant = windowControlsInset
         setRowGlassHidden(true)
         titleControl.alpha = 0
         lockButton.alpha = 0
@@ -439,7 +449,7 @@ final class TelegramListNavigationBar: UIView {
 
     /// Moves back and the icon buttons between the row and iPhone Duo's strip, as the system's bar does, and keeps the
     /// row clear of the status island.
-    func applyIPhoneDuoLayout(_ layout: IPhoneDuoLayout?) {
+    func applyIPhoneDuoLayout(_ layout: IPhoneDuoLayout?, windowControlsInset: CGFloat? = nil) {
         let inset = layout?.trailingButtonsInset(rowTop: safeAreaInsets.top) ?? 0
         // The system's bar keeps a text button against the band beside its vertical bar, and its buttons against the
         // status island.
@@ -448,6 +458,9 @@ final class TelegramListNavigationBar: UIView {
             : inset > 0 ? -inset : -TelegramGlassPlatter.edgeInset
         islandInset = inset
         searchTrailingConstraint.constant = isSearchActive ? -inset : 0
+        self.windowControlsInset = windowControlsInset ?? superview?.windowControlsLeadingInset ?? 0
+        leadingEdgeConstraint?.constant = leadingEdge
+        searchLeadingConstraint.constant = isSearchActive ? self.windowControlsInset : 0
         rowTopOffset = layout?.rowTopOffset(safeTop: safeAreaInsets.top) ?? 0
         for constraint in rowTopConstraints {
             constraint.constant = rowTopOffset
@@ -456,7 +469,8 @@ final class TelegramListNavigationBar: UIView {
         // Beside the island the buttons are so far from even that the title centres between them.
         titleBandCenterConstraint.isActive = false
         titleBetweenButtonsConstraint.isActive = false
-        (inset > 0 ? titleBetweenButtonsConstraint : titleBandCenterConstraint).isActive = true
+        (inset > 0 || self.windowControlsInset > 0 ? titleBetweenButtonsConstraint : titleBandCenterConstraint)
+            .isActive = true
         guard layout != appliedDuoLayout else { return }
         let hadColumn = appliedDuoLayout?.sideColumn != nil
         appliedDuoLayout = layout
@@ -547,11 +561,13 @@ final class TelegramListNavigationBar: UIView {
         let top = leadingPlatter.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: rowTopOffset)
         rowTopConstraints.removeAll { $0.firstItem === leadingPlatter || $0.firstItem === searchPlatter }
         rowTopConstraints.append(top)
+        let edgeConstraint = leadingPlatter.leadingAnchor.constraint(
+            equalTo: safeAreaLayoutGuide.leadingAnchor,
+            constant: leadingEdge,
+        )
+        leadingEdgeConstraint = edgeConstraint
         leadingOnlyRowConstraints = [
-            leadingPlatter.leadingAnchor.constraint(
-                equalTo: safeAreaLayoutGuide.leadingAnchor,
-                constant: TelegramGlassPlatter.edgeInset,
-            ),
+            edgeConstraint,
             top,
             titleSlotGuide.leadingAnchor.constraint(equalTo: leadingPlatter.trailingAnchor),
             titleControl.leadingAnchor.constraint(greaterThanOrEqualTo: leadingPlatter.trailingAnchor, constant: 8),
@@ -561,11 +577,13 @@ final class TelegramListNavigationBar: UIView {
 
     private func activateLeadingRowConstraints() {
         let leadingEnd = opensSearchFromButton ? searchPlatter : leadingPlatter
+        let edgeConstraint = leadingPlatter.leadingAnchor.constraint(
+            equalTo: safeAreaLayoutGuide.leadingAnchor,
+            constant: leadingEdge,
+        )
+        leadingEdgeConstraint = edgeConstraint
         leadingRowConstraints = [
-            leadingPlatter.leadingAnchor.constraint(
-                equalTo: safeAreaLayoutGuide.leadingAnchor,
-                constant: TelegramGlassPlatter.edgeInset,
-            ),
+            edgeConstraint,
             leadingPlatter.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: rowTopOffset),
             titleSlotGuide.leadingAnchor.constraint(equalTo: leadingEnd.trailingAnchor),
         ]
@@ -733,6 +751,7 @@ final class TelegramListNavigationBar: UIView {
             constant: -edge,
         )
         searchTrailingConstraint = searchView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor)
+        searchLeadingConstraint = searchView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor)
         titleLeadingColumnConstraint = titleControl.leadingAnchor.constraint(
             greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor,
             constant: edge,
@@ -783,7 +802,7 @@ final class TelegramListNavigationBar: UIView {
             networkActivityIndicator.centerYAnchor.constraint(equalTo: networkActivityContainer.centerYAnchor),
 
             searchTopConstraint,
-            searchView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            searchLeadingConstraint,
             searchTrailingConstraint,
             searchView.heightAnchor.constraint(equalToConstant: ChatListNavigationSearchView.contentHeight),
         ])
@@ -830,6 +849,7 @@ final class TelegramListNavigationBar: UIView {
         let trailing = [trailingPlatter, secondaryTrailingPlatter, proxyPlatter].compactMap(rowShape(of:))
         searchView.setPresented(true)
         searchTrailingConstraint.constant = -islandInset
+        searchLeadingConstraint.constant = windowControlsInset
         onSearchActiveChange?(true)
         searchView.focus()
         guard animated, window != nil else {
@@ -983,8 +1003,9 @@ final class TelegramListNavigationBar: UIView {
         onSearchActiveChange?(active)
         // The bar clips its collapsing field; an open search's glass swells past the bar's edge under the finger.
         if active { searchClipView.clipsToBounds = false }
-        // Open, the field takes the row, clear of iPhone Duo's status island beside it.
+        // Open, the field takes the row, clear of iPhone Duo's status island and iPadOS's window controls beside it.
         searchTrailingConstraint.constant = active ? -islandInset : 0
+        searchLeadingConstraint.constant = active ? windowControlsInset : 0
 
         UIView.animate(
             withDuration: 0.22,
@@ -1131,6 +1152,9 @@ final class TelegramChatNavigationBar: UIView, UITextFieldDelegate {
     private var trailingEdgeConstraint: NSLayoutConstraint!
     private var selectionCancelEdgeConstraint: NSLayoutConstraint!
     private var searchTrailingConstraint: NSLayoutConstraint!
+    private var searchLeadingConstraint: NSLayoutConstraint!
+    /// Back, after iPadOS's window controls when they stand in the row.
+    private var leadingEdgeConstraint: NSLayoutConstraint!
     /// The room between the buttons, where the title centres beside iPhone Duo's status island.
     private let titleSlotGuide = UILayoutGuide()
     private var titleBandCenterConstraint: NSLayoutConstraint!
@@ -1172,11 +1196,14 @@ final class TelegramChatNavigationBar: UIView, UITextFieldDelegate {
         let layout = superview?.iPhoneDuoLayout
         applySideColumn(layout.flatMap(fittingColumn(in:)))
         let inset = layout?.trailingButtonsInset(rowTop: safeAreaInsets.top) ?? 0
-        // Its buttons stop against the status island, as the system's do.
+        // Its buttons stop against the status island and start after iPadOS's window controls, as the system's do.
         let trailingEdge = inset > 0 ? inset : TelegramGlassPlatter.edgeInset
         trailingEdgeConstraint.constant = -trailingEdge
         selectionCancelEdgeConstraint.constant = -trailingEdge
         searchTrailingConstraint.constant = -inset
+        let windowControlsInset = superview?.windowControlsLeadingInset ?? 0
+        leadingEdgeConstraint.constant = windowControlsInset > 0 ? windowControlsInset : TelegramGlassPlatter.edgeInset
+        searchLeadingConstraint.constant = windowControlsInset
         let rowTopOffset = layout?.rowTopOffset(safeTop: safeAreaInsets.top) ?? 0
         for constraint in rowTopConstraints {
             constraint.constant = rowTopOffset
@@ -1184,7 +1211,8 @@ final class TelegramChatNavigationBar: UIView, UITextFieldDelegate {
         // Beside the island the buttons are so far from even that the title centres between them.
         titleBandCenterConstraint.isActive = false
         titleBetweenButtonsConstraint.isActive = false
-        (inset > 0 ? titleBetweenButtonsConstraint : titleBandCenterConstraint).isActive = true
+        (inset > 0 || windowControlsInset > 0 ? titleBetweenButtonsConstraint : titleBandCenterConstraint)
+            .isActive = true
         super.layoutSubviews()
     }
 
@@ -1758,11 +1786,13 @@ final class TelegramChatNavigationBar: UIView, UITextFieldDelegate {
             constant: -TelegramGlassPlatter.edgeInset,
         )
         searchTrailingConstraint = searchView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor)
+        searchLeadingConstraint = searchView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor)
+        leadingEdgeConstraint = leadingPlatter.leadingAnchor.constraint(
+            equalTo: safeAreaLayoutGuide.leadingAnchor,
+            constant: TelegramGlassPlatter.edgeInset,
+        )
         rowButtonConstraints = [
-            leadingPlatter.leadingAnchor.constraint(
-                equalTo: safeAreaLayoutGuide.leadingAnchor,
-                constant: TelegramGlassPlatter.edgeInset,
-            ),
+            leadingEdgeConstraint,
             titleSlotGuide.leadingAnchor.constraint(equalTo: leadingPlatter.trailingAnchor),
             titleSlotGuide.trailingAnchor.constraint(equalTo: trailingPlatter.leadingAnchor),
             rowTopConstraints[0],
@@ -1792,7 +1822,7 @@ final class TelegramChatNavigationBar: UIView, UITextFieldDelegate {
             titleStack.centerYAnchor.constraint(equalTo: titleControl.centerYAnchor),
 
             // The field and its close button on the row the buttons leave.
-            searchView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            searchLeadingConstraint,
             searchTrailingConstraint,
             searchView.centerYAnchor.constraint(equalTo: leadingPlatter.centerYAnchor),
             searchView.heightAnchor.constraint(equalToConstant: ChatListNavigationSearchView.contentHeight),
