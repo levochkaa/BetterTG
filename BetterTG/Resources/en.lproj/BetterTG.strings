@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Production Server";
 
 "Settings.AboutSection" = "About";
+"Settings.AboutFooter" = "BetterTG is an unofficial app that uses the Telegram API. It is not affiliated with, endorsed by or sponsored by Telegram.";
 "Settings.Version" = "BetterTG Version";
 "Settings.Licenses" = "Licenses";
 "Settings.PrivacyPolicy" = "Privacy Policy";

@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "سرور اصلی";
 
 "Settings.AboutSection" = "درباره";
+"Settings.AboutFooter" = "BetterTG یک برنامه غیررسمی است که از Telegram API استفاده می‌کند. این برنامه وابسته به Telegram نیست و از سوی آن تأیید یا حمایت مالی نمی‌شود.";
 "Settings.Version" = "نسخهٔ BetterTG";
 "Settings.Licenses" = "مجوزها";
 "Settings.PrivacyPolicy" = "سیاست حریم خصوصی";

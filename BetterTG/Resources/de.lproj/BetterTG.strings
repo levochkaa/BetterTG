@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Produktivserver";
 
 "Settings.AboutSection" = "Info";
+"Settings.AboutFooter" = "BetterTG ist eine inoffizielle App, die die Telegram API verwendet. Sie steht in keiner Verbindung zu Telegram und wird von Telegram weder unterstützt noch gesponsert.";
 "Settings.Version" = "BetterTG-Version";
 "Settings.Licenses" = "Lizenzen";
 "Settings.PrivacyPolicy" = "Datenschutzerklärung";

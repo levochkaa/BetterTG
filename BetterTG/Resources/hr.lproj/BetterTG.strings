@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Produkcijski poslužitelj";
 
 "Settings.AboutSection" = "O aplikaciji";
+"Settings.AboutFooter" = "BetterTG je neslužbena aplikacija koja koristi Telegram API. Nije povezana s tvrtkom Telegram te je Telegram ne podržava niti sponzorira.";
 "Settings.Version" = "Verzija BetterTG-a";
 "Settings.Licenses" = "Licence";
 "Settings.PrivacyPolicy" = "Pravila privatnosti";

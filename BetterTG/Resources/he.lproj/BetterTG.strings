@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "שרת ראשי";
 
 "Settings.AboutSection" = "אודות";
+"Settings.AboutFooter" = "BetterTG הוא יישום לא רשמי המשתמש ב-Telegram API. הוא אינו קשור ל-Telegram, אינו מאושר על ידה ואינו בחסותה.";
 "Settings.Version" = "גרסת BetterTG";
 "Settings.Licenses" = "רישיונות";
 "Settings.PrivacyPolicy" = "מדיניות פרטיות";

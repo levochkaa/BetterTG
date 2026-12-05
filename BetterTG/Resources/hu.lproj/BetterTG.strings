@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Éles szerver";
 
 "Settings.AboutSection" = "Névjegy";
+"Settings.AboutFooter" = "A BetterTG egy nem hivatalos alkalmazás, amely a Telegram API-t használja. Nem áll kapcsolatban a Telegrammal, és a Telegram nem hagyta jóvá és nem szponzorálja.";
 "Settings.Version" = "BetterTG verzió";
 "Settings.Licenses" = "Licencek";
 "Settings.PrivacyPolicy" = "Adatvédelmi irányelvek";

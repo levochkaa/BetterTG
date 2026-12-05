@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Server Utama";
 
 "Settings.AboutSection" = "Tentang";
+"Settings.AboutFooter" = "BetterTG adalah aplikasi tidak resmi yang menggunakan Telegram API. Aplikasi ini tidak berafiliasi dengan, didukung, atau disponsori oleh Telegram.";
 "Settings.Version" = "Versi BetterTG";
 "Settings.Licenses" = "Lisensi";
 "Settings.PrivacyPolicy" = "Kebijakan Privasi";

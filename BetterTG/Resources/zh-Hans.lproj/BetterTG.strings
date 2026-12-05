@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "正式服务器";
 
 "Settings.AboutSection" = "关于";
+"Settings.AboutFooter" = "BetterTG 是一款使用 Telegram API 的非官方 App，与 Telegram 无关联，也未获得其认可或赞助。";
 "Settings.Version" = "BetterTG 版本";
 "Settings.Licenses" = "许可协议";
 "Settings.PrivacyPolicy" = "隐私政策";

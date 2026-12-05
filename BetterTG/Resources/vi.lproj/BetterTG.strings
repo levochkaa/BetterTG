@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Máy chủ chính thức";
 
 "Settings.AboutSection" = "Giới thiệu";
+"Settings.AboutFooter" = "BetterTG là ứng dụng không chính thức sử dụng Telegram API. Ứng dụng này không liên kết, không được xác nhận hoặc tài trợ bởi Telegram.";
 "Settings.Version" = "Phiên bản BetterTG";
 "Settings.Licenses" = "Giấy phép";
 "Settings.PrivacyPolicy" = "Chính sách quyền riêng tư";

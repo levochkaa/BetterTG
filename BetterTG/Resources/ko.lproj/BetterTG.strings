@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "프로덕션 서버";
 
 "Settings.AboutSection" = "정보";
+"Settings.AboutFooter" = "BetterTG는 Telegram API를 사용하는 비공식 앱입니다. Telegram과 제휴 관계에 있지 않으며, Telegram의 보증 또는 후원을 받지 않습니다.";
 "Settings.Version" = "BetterTG 버전";
 "Settings.Licenses" = "라이선스";
 "Settings.PrivacyPolicy" = "개인정보 처리방침";

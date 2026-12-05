@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "الخادم الرئيسي";
 
 "Settings.AboutSection" = "حول";
+"Settings.AboutFooter" = "BetterTG تطبيق غير رسمي يستخدم Telegram API. وهو غير تابع لـ Telegram أو معتمد منه أو برعايته.";
 "Settings.Version" = "إصدار BetterTG";
 "Settings.Licenses" = "التراخيص";
 "Settings.PrivacyPolicy" = "سياسة الخصوصية";

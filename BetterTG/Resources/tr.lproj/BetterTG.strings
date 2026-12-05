@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Ana Sunucu";
 
 "Settings.AboutSection" = "Hakkında";
+"Settings.AboutFooter" = "BetterTG, Telegram API kullanan resmi olmayan bir uygulamadır. Telegram ile bağlantılı değildir; Telegram tarafından onaylanmamış veya desteklenmemiştir.";
 "Settings.Version" = "BetterTG Sürümü";
 "Settings.Licenses" = "Lisanslar";
 "Settings.PrivacyPolicy" = "Gizlilik Politikası";

@@ -185,8 +185,11 @@ UISearchResultsUpdating, UISearchControllerDelegate {
         return UITableView.automaticDimension
     }
 
-    override func tableView(_: UITableView, titleForFooterInSection _: Int) -> String? {
-        nil
+    /// The About section carries the disclaimer section 2.2 of the Telegram API terms asks of an unofficial app; the
+    /// App
+    /// Store page names no Telegram (guideline 4.1(a)).
+    override func tableView(_: UITableView, titleForFooterInSection section: Int) -> String? {
+        !isSearching && Section(rawValue: section) == .about ? L10n.betterTG("Settings.AboutFooter") : nil
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

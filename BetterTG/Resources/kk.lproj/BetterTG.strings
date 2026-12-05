@@ -14,6 +14,7 @@
 "Accounts.ProductionServer" = "Негізгі сервер";
 
 "Settings.AboutSection" = "Қолданба туралы";
+"Settings.AboutFooter" = "BetterTG — Telegram API пайдаланатын бейресми қолданба. Ол Telegram-мен байланысты емес, Telegram тарапынан мақұлданбаған және демеушілік етілмейді.";
 "Settings.Version" = "BetterTG нұсқасы";
 "Settings.Licenses" = "Лицензиялар";
 "Settings.PrivacyPolicy" = "Құпиялық саясаты";
